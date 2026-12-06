@@ -136,7 +136,8 @@ fun AddMedicineScreen(
                                 startDate = start,
                                 endDate = end,
                                 expiryDate = expiry,
-                                reminderTimes = times.sorted()
+                                reminderTimes = times.sorted(),
+                                createdDate = existing?.createdDate ?: LocalDate.now()
                             )
                         )
                     }

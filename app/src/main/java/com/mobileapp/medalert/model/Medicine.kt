@@ -13,5 +13,6 @@ data class Medicine(
     val startDate: LocalDate,
     val endDate: LocalDate?,
     val expiryDate: LocalDate,
-    val reminderTimes: List<LocalTime>
+    val reminderTimes: List<LocalTime>,
+    val createdDate: LocalDate = LocalDate.now()
 )

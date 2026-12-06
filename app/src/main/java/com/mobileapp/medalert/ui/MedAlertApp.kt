@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -20,8 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mobileapp.medalert.model.Medicine
 import java.time.LocalDate
-import androidx.compose.material.icons.filled.Medication
-import androidx.compose.material.icons.filled.Today
 
 @Composable
 fun MedAlertApp(
@@ -55,6 +56,12 @@ fun MedAlertApp(
                         onClick = { selectedTab = 1 },
                         icon = { Icon(Icons.Default.Medication, contentDescription = null) },
                         label = { Text("Medicines") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Default.History, contentDescription = null) },
+                        label = { Text("History") }
                     )
                 }
             }
@@ -103,7 +110,7 @@ fun MedAlertApp(
                 },
                 modifier = Modifier.padding(innerPadding)
             )
-        } else {
+        } else if (selectedTab == 1) {
             Column(modifier = Modifier.padding(innerPadding)) {
                 ReminderInfoCard(
                     notificationsEnabled = notificationsEnabled,
@@ -125,6 +132,12 @@ fun MedAlertApp(
                     modifier = Modifier.weight(1f)
                 )
             }
+        } else {
+            HistoryScreen(
+                viewModel = viewModel,
+                medicines = medicines,
+                modifier = Modifier.padding(innerPadding)
+            )
         }
     }
 }

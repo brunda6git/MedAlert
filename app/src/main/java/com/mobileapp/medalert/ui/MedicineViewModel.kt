@@ -22,6 +22,9 @@ class MedicineViewModel(application: Application) : AndroidViewModel(application
 
     fun logsFor(date: LocalDate): Flow<List<DoseLog>> = logDao.getForDate(date)
 
+    fun logsBetween(from: LocalDate, to: LocalDate): Flow<List<DoseLog>> =
+        logDao.getBetween(from, to)
+
     fun addMedicine(medicine: Medicine) {
         viewModelScope.launch {
             val newId = dao.insert(medicine).toInt()

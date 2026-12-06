@@ -21,4 +21,7 @@ interface DoseLogDao {
 
     @Query("DELETE FROM dose_logs WHERE medicineId = :medicineId")
     suspend fun deleteAllForMedicine(medicineId: Int)
+
+    @Query("SELECT * FROM dose_logs WHERE doseDate >= :from AND doseDate <= :to")
+    fun getBetween(from: LocalDate, to: LocalDate): Flow<List<DoseLog>>
 }

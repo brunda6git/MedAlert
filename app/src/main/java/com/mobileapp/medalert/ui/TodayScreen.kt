@@ -50,9 +50,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-
-/** A dose still unlogged this many minutes after its time counts as missed. */
-const val MISSED_GRACE_MINUTES = 60L
+import com.mobileapp.medalert.model.MISSED_GRACE_MINUTES
 
 data class DailyDose(
     val medicine: Medicine,
