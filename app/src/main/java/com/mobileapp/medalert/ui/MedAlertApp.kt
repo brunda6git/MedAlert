@@ -8,20 +8,16 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.mobileapp.medalert.model.Medicine
-import com.mobileapp.medalert.model.sampleMedicines
 
 @Composable
-fun MedAlertApp() {
-    val medicines = remember {
-        mutableStateListOf<Medicine>().apply { addAll(sampleMedicines) }
-    }
+fun MedAlertApp(viewModel: MedicineViewModel) {
+    val medicines by viewModel.medicines.collectAsState(initial = emptyList())
     var showForm by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -37,8 +33,7 @@ fun MedAlertApp() {
         if (showForm) {
             AddMedicineScreen(
                 onSave = { newMedicine ->
-                    val nextId = (medicines.maxOfOrNull { it.id } ?: 0) + 1
-                    medicines.add(newMedicine.copy(id = nextId))
+                    viewModel.addMedicine(newMedicine)
                     showForm = false
                 },
                 onCancel = { showForm = false },
