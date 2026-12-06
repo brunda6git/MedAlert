@@ -142,7 +142,7 @@ fun MedicineCard(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = medicine.reminderTimes.joinToString("  ·  "),
+                            text = medicine.reminderTimes.joinToString("  ·  ") { it.display() },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

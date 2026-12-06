@@ -98,7 +98,7 @@ fun AddMedicineScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(time.toString(), style = MaterialTheme.typography.titleMedium)
+                time.toString() to time.display()
                 TextButton(onClick = { times.remove(time) }) { Text("Remove") }
             }
         }

@@ -96,6 +96,11 @@ fun MedAlertApp(
                 onSetStatus = { medicine, time, status ->
                     viewModel.setDoseStatus(medicine.id, today, time, status)
                 },
+                onAddMedicine = {
+                    selectedTab = 1
+                    editingMedicine = null
+                    showForm = true
+                },
                 modifier = Modifier.padding(innerPadding)
             )
         } else {
