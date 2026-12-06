@@ -14,7 +14,7 @@ interface MedicineDao {
     fun getAll(): Flow<List<Medicine>>
 
     @Insert
-    suspend fun insert(medicine: Medicine)
+    suspend fun insert(medicine: Medicine): Long
 
     @Update
     suspend fun update(medicine: Medicine)

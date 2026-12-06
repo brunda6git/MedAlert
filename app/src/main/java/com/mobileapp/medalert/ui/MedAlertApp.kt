@@ -1,5 +1,6 @@
 package com.mobileapp.medalert.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -17,7 +18,13 @@ import androidx.compose.ui.Modifier
 import com.mobileapp.medalert.model.Medicine
 
 @Composable
-fun MedAlertApp(viewModel: MedicineViewModel) {
+fun MedAlertApp(
+    viewModel: MedicineViewModel,
+    notificationsEnabled: Boolean,
+    exactAlarmsAllowed: Boolean,
+    onEnableNotifications: () -> Unit,
+    onEnableExactAlarms: () -> Unit
+) {
     val medicines by viewModel.medicines.collectAsState(initial = emptyList())
     var showForm by remember { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<Medicine?>(null) }
@@ -54,15 +61,23 @@ fun MedAlertApp(viewModel: MedicineViewModel) {
                 modifier = Modifier.padding(innerPadding)
             )
         } else {
-            MedicineListScreen(
-                medicines = medicines,
-                onEdit = { medicine ->
-                    editingMedicine = medicine
-                    showForm = true
-                },
-                onDelete = { medicine -> viewModel.deleteMedicine(medicine) },
-                modifier = Modifier.padding(innerPadding)
-            )
+            Column(modifier = Modifier.padding(innerPadding)) {
+                ReminderInfoCard(
+                    notificationsEnabled = notificationsEnabled,
+                    exactAlarmsAllowed = exactAlarmsAllowed,
+                    onEnableNotifications = onEnableNotifications,
+                    onEnableExactAlarms = onEnableExactAlarms
+                )
+                MedicineListScreen(
+                    medicines = medicines,
+                    onEdit = { medicine ->
+                        editingMedicine = medicine
+                        showForm = true
+                    },
+                    onDelete = { medicine -> viewModel.deleteMedicine(medicine) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
