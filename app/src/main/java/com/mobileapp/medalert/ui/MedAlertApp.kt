@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mobileapp.medalert.model.Medicine
 import java.time.LocalDate
+import androidx.activity.compose.BackHandler
 
 @Composable
 fun MedAlertApp(
@@ -39,6 +40,11 @@ fun MedAlertApp(
     var showForm by remember { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<Medicine?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
+
+    BackHandler(enabled = showForm) {
+        showForm = false
+        editingMedicine = null
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
