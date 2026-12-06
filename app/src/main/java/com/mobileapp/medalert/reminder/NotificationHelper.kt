@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.mobileapp.medalert.MainActivity
+import com.mobileapp.medalert.R
 
 object NotificationHelper {
     const val CHANNEL_ID = "medicine_reminders"
@@ -46,7 +47,7 @@ object NotificationHelper {
         createChannel(context)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Time to take $name")
             .setContentText(dosage)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -71,7 +72,7 @@ object NotificationHelper {
         }
 
         val notification = NotificationCompat.Builder(context, EXPIRY_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText("Please check the packaging and your supply.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

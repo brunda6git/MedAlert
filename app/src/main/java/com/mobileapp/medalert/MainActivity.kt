@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.mobileapp.medalert.reminder.NotificationHelper
+import com.mobileapp.medalert.ui.DisclaimerDialog
 import com.mobileapp.medalert.ui.MedAlertApp
 import com.mobileapp.medalert.ui.MedicineViewModel
 import com.mobileapp.medalert.ui.theme.MedAlertTheme
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
 
     private var notificationsEnabled by mutableStateOf(true)
     private var exactAlarmsAllowed by mutableStateOf(true)
+    private var disclaimerAccepted by mutableStateOf(true)
     private var askedForPermission = false
 
     private val permissionLauncher =
@@ -40,6 +42,10 @@ class MainActivity : ComponentActivity() {
         NotificationHelper.createChannel(this)
         enableEdgeToEdge()
         refreshStatus()
+
+        val prefs = getSharedPreferences("medalert_prefs", MODE_PRIVATE)
+        disclaimerAccepted = prefs.getBoolean("disclaimer_accepted", false)
+
         setContent {
             MedAlertTheme {
                 MedAlertApp(
@@ -49,6 +55,13 @@ class MainActivity : ComponentActivity() {
                     onEnableNotifications = { enableNotifications() },
                     onEnableExactAlarms = { openExactAlarmSettings() }
                 )
+                if (!disclaimerAccepted) {
+                    DisclaimerDialog(onAccept = {
+                        prefs.edit().putBoolean("disclaimer_accepted", true).apply()
+                        disclaimerAccepted = true
+                        if (!notificationsEnabled) enableNotifications()
+                    })
+                }
             }
         }
     }
