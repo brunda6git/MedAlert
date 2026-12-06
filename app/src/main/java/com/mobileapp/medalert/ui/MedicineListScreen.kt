@@ -1,22 +1,28 @@
 package com.mobileapp.medalert.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,33 +32,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.mobileapp.medalert.model.Medicine
 import com.mobileapp.medalert.model.ExpiryStatus
+import com.mobileapp.medalert.model.Medicine
 import com.mobileapp.medalert.model.daysUntilExpiry
 import com.mobileapp.medalert.model.expiryStatus
+import com.mobileapp.medalert.ui.theme.AppColors
+import java.time.format.DateTimeFormatter
+
+private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 @Composable
 fun MedicineListScreen(
     medicines: List<Medicine>,
     onEdit: (Medicine) -> Unit,
     onDelete: (Medicine) -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var medicineToDelete by remember { mutableStateOf<Medicine?>(null) }
 
     if (medicines.isEmpty()) {
-        Box(
+        EmptyState(
+            icon = Icons.Default.Medication,
+            title = "No medicines yet",
+            message = "Add your medicines to get dose reminders and expiry alerts.",
+            actionLabel = "Add your first medicine",
+            onAction = onAdd,
             modifier = modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("No medicines yet. Tap + to add one.")
-        }
+        )
     } else {
         LazyColumn(
-            modifier = modifier.padding(16.dp),
+            modifier = modifier,
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(medicines, key = { it.id }) { medicine ->
@@ -68,14 +81,23 @@ fun MedicineListScreen(
     medicineToDelete?.let { medicine ->
         AlertDialog(
             onDismissRequest = { medicineToDelete = null },
-            title = { Text("Delete medicine?") },
-            text = { Text("${medicine.name} will be removed from your list.") },
+            icon = {
+                Icon(
+                    Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = { Text("Delete ${medicine.name}?") },
+            text = {
+                Text("Its reminders and dose history will be removed. This can't be undone.")
+            },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(medicine)
                     medicineToDelete = null
                 }) {
-                    Text("Delete")
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -93,47 +115,118 @@ fun MedicineCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = appCardColors()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                IconBadge(icon = Icons.Default.Medication)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(medicine.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = medicine.dosage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = medicine.reminderTimes.joinToString("  ·  "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                ExpiryChip(medicine)
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Edit ${medicine.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Delete ${medicine.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExpiryChip(medicine: Medicine, modifier: Modifier = Modifier) {
+    val status = medicine.expiryStatus()
+    val days = medicine.daysUntilExpiry()
+
+    val label: String
+    val container: Color
+    val content: Color
+    when (status) {
+        ExpiryStatus.EXPIRED -> {
+            label = "Expired ${medicine.expiryDate.format(dateFormat)}"
+            container = MaterialTheme.colorScheme.errorContainer
+            content = MaterialTheme.colorScheme.onErrorContainer
+        }
+        ExpiryStatus.EXPIRING_SOON -> {
+            label = when (days) {
+                0L -> "Expires today"
+                1L -> "Expiring soon · 1 day left"
+                else -> "Expiring soon · $days days left"
+            }
+            container = AppColors.status.warningContainer
+            content = AppColors.status.onWarningContainer
+        }
+        ExpiryStatus.OK -> {
+            label = "Expires ${medicine.expiryDate.format(dateFormat)}"
+            container = MaterialTheme.colorScheme.surfaceContainerHighest
+            content = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    }
+
+    Surface(
+        modifier = modifier,
+        color = container,
+        contentColor = content,
+        shape = MaterialTheme.shapes.small
+    ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = medicine.name,
-                    style = MaterialTheme.typography.titleLarge
+            if (status != ExpiryStatus.OK) {
+                Icon(
+                    Icons.Default.Warning,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp)
                 )
-                Text(
-                    text = medicine.dosage,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = "Reminders: " + medicine.reminderTimes.joinToString(", "),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                val status = medicine.expiryStatus()
-                val days = medicine.daysUntilExpiry()
-                val (label, color) = when (status) {
-                    ExpiryStatus.EXPIRED ->
-                        "Expired on ${medicine.expiryDate}" to MaterialTheme.colorScheme.error
-                    ExpiryStatus.EXPIRING_SOON ->
-                        (if (days == 0L) "Expires today" else "Expires in $days days (${medicine.expiryDate})") to
-                                MaterialTheme.colorScheme.tertiary
-                    ExpiryStatus.OK ->
-                        "Expires: ${medicine.expiryDate}" to MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color
-                )
+                Spacer(Modifier.width(6.dp))
             }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit ${medicine.name}")
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete ${medicine.name}")
-            }
+            Text(label, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

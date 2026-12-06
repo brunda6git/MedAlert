@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -22,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mobileapp.medalert.model.Medicine
 import java.time.LocalDate
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Today
 
 @Composable
 fun MedAlertApp(
@@ -47,13 +47,13 @@ fun MedAlertApp(
                     NavigationBarItem(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                        icon = { Icon(Icons.Default.Today, contentDescription = null) },
                         label = { Text("Today") }
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                        icon = { Icon(Icons.Default.Medication, contentDescription = null) },
                         label = { Text("Medicines") }
                     )
                 }
@@ -113,6 +113,10 @@ fun MedAlertApp(
                         showForm = true
                     },
                     onDelete = { medicine -> viewModel.deleteMedicine(medicine) },
+                    onAdd = {
+                        editingMedicine = null
+                        showForm = true
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
