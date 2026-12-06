@@ -178,7 +178,7 @@ app/src/main/java/com/mobileapp/medalert/
 
 ## About
 
-Semester project and research study, developed in Android Studio.
+Developed in Android Studio.
 
 - **Authors:** Brunda Gunaga, Varsha Sheshadri
 
