@@ -28,14 +28,17 @@ import java.time.format.DateTimeParseException
 fun AddMedicineScreen(
     onSave: (Medicine) -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    existing: Medicine? = null
 ) {
-    var name by remember { mutableStateOf("") }
-    var dosage by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf("") }
-    var endDate by remember { mutableStateOf("") }
-    var expiryDate by remember { mutableStateOf("") }
-    var times by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var dosage by remember { mutableStateOf(existing?.dosage ?: "") }
+    var startDate by remember { mutableStateOf(existing?.startDate?.toString() ?: "") }
+    var endDate by remember { mutableStateOf(existing?.endDate?.toString() ?: "") }
+    var expiryDate by remember { mutableStateOf(existing?.expiryDate?.toString() ?: "") }
+    var times by remember {
+        mutableStateOf(existing?.reminderTimes?.joinToString(", ") ?: "")
+    }
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -44,7 +47,10 @@ fun AddMedicineScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Add medicine", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = if (existing == null) "Add medicine" else "Edit medicine",
+            style = MaterialTheme.typography.headlineSmall
+        )
 
         OutlinedTextField(
             value = name,
@@ -103,15 +109,22 @@ fun AddMedicineScreen(
                         ) {
                             error = "Please fill in all fields except the end date."
                         } else {
-                            val medicine = Medicine(
-                                name = name.trim(),
-                                dosage = dosage.trim(),
-                                startDate = LocalDate.parse(startDate.trim()),
-                                endDate = if (endDate.isBlank()) null else LocalDate.parse(endDate.trim()),
-                                expiryDate = LocalDate.parse(expiryDate.trim()),
-                                reminderTimes = times.split(",").map { LocalTime.parse(it.trim()) }
-                            )
-                            onSave(medicine)
+                            val start = LocalDate.parse(startDate.trim())
+                            val end = if (endDate.isBlank()) null else LocalDate.parse(endDate.trim())
+                            if (end != null && end.isBefore(start)) {
+                                error = "The end date cannot be before the start date."
+                            } else {
+                                val medicine = Medicine(
+                                    id = existing?.id ?: 0,
+                                    name = name.trim(),
+                                    dosage = dosage.trim(),
+                                    startDate = start,
+                                    endDate = end,
+                                    expiryDate = LocalDate.parse(expiryDate.trim()),
+                                    reminderTimes = times.split(",").map { LocalTime.parse(it.trim()) }
+                                )
+                                onSave(medicine)
+                            }
                         }
                     } catch (e: DateTimeParseException) {
                         error = "Use YYYY-MM-DD for dates and HH:mm for times (like 08:00)."
