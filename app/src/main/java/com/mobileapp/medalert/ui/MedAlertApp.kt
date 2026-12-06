@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mobileapp.medalert.model.Medicine
+import java.time.LocalDate
 
 @Composable
 fun MedAlertApp(
@@ -26,13 +32,35 @@ fun MedAlertApp(
     onEnableExactAlarms: () -> Unit
 ) {
     val medicines by viewModel.medicines.collectAsState(initial = emptyList())
+    val today = LocalDate.now()
+    val logs by remember(today) { viewModel.logsFor(today) }.collectAsState(initial = emptyList())
+
     var showForm by remember { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<Medicine?>(null) }
+    var selectedTab by remember { mutableStateOf(0) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        floatingActionButton = {
+        bottomBar = {
             if (!showForm) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                        label = { Text("Today") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                        label = { Text("Medicines") }
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (!showForm && selectedTab == 1) {
                 FloatingActionButton(onClick = {
                     editingMedicine = null
                     showForm = true
@@ -57,6 +85,16 @@ fun MedAlertApp(
                 onCancel = {
                     showForm = false
                     editingMedicine = null
+                },
+                modifier = Modifier.padding(innerPadding)
+            )
+        } else if (selectedTab == 0) {
+            TodayScreen(
+                medicines = medicines,
+                logs = logs,
+                today = today,
+                onSetStatus = { medicine, time, status ->
+                    viewModel.setDoseStatus(medicine.id, today, time, status)
                 },
                 modifier = Modifier.padding(innerPadding)
             )

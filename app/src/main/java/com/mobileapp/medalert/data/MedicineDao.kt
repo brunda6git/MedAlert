@@ -21,4 +21,7 @@ interface MedicineDao {
 
     @Delete
     suspend fun delete(medicine: Medicine)
+
+    @Query("SELECT * FROM medicines")
+    suspend fun getAllOnce(): List<Medicine>
 }
