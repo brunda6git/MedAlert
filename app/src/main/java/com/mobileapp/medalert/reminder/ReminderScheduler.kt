@@ -26,6 +26,7 @@ class ReminderScheduler(private val context: Context) {
                 endDate = medicine.endDate
             )
         }
+        scheduleExpiryAlerts(medicine)
     }
 
     fun scheduleOne(
@@ -72,6 +73,29 @@ class ReminderScheduler(private val context: Context) {
         }
     }
 
+    fun scheduleExpiryAlerts(medicine: Medicine) {
+        EXPIRY_OFFSETS.forEachIndexed { slot, daysBefore ->
+            val alertDate = medicine.expiryDate.minusDays(daysBefore.toLong())
+            val trigger = LocalDateTime.of(alertDate, EXPIRY_ALERT_TIME)
+            if (!trigger.isAfter(LocalDateTime.now())) return@forEachIndexed
+
+            val intent = Intent(context, ExpiryReceiver::class.java).apply {
+                putExtra(ExpiryReceiver.EXTRA_ID, medicine.id)
+                putExtra(ExpiryReceiver.EXTRA_NAME, medicine.name)
+                putExtra(ExpiryReceiver.EXTRA_DAYS, daysBefore)
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                expiryRequestCode(medicine.id, slot),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val millis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            // Expiry alerts are not time-critical, so an inexact alarm is enough.
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
+        }
+    }
+
     fun cancel(medicineId: Int) {
         for (index in 0 until MAX_TIMES) {
             val pendingIntent = PendingIntent.getBroadcast(
@@ -85,9 +109,25 @@ class ReminderScheduler(private val context: Context) {
                 pendingIntent.cancel()
             }
         }
+        for (slot in EXPIRY_OFFSETS.indices) {
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                expiryRequestCode(medicineId, slot),
+                Intent(context, ExpiryReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (pendingIntent != null) {
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
+        }
     }
+
+    private fun expiryRequestCode(medicineId: Int, slot: Int) = 1_000_000 + medicineId * 10 + slot
 
     companion object {
         const val MAX_TIMES = 20
+        val EXPIRY_OFFSETS = listOf(30, 7, 0)
+        val EXPIRY_ALERT_TIME: LocalTime = LocalTime.of(9, 0)
     }
 }

@@ -37,6 +37,9 @@
         <receiver
             android:name=".reminder.ReminderReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".reminder.ExpiryReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

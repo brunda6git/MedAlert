@@ -28,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobileapp.medalert.model.Medicine
+import com.mobileapp.medalert.model.ExpiryStatus
+import com.mobileapp.medalert.model.daysUntilExpiry
+import com.mobileapp.medalert.model.expiryStatus
 
 @Composable
 fun MedicineListScreen(
@@ -108,9 +111,21 @@ fun MedicineCard(
                     text = "Reminders: " + medicine.reminderTimes.joinToString(", "),
                     style = MaterialTheme.typography.bodyMedium
                 )
+                val status = medicine.expiryStatus()
+                val days = medicine.daysUntilExpiry()
+                val (label, color) = when (status) {
+                    ExpiryStatus.EXPIRED ->
+                        "Expired on ${medicine.expiryDate}" to MaterialTheme.colorScheme.error
+                    ExpiryStatus.EXPIRING_SOON ->
+                        (if (days == 0L) "Expires today" else "Expires in $days days (${medicine.expiryDate})") to
+                                MaterialTheme.colorScheme.tertiary
+                    ExpiryStatus.OK ->
+                        "Expires: ${medicine.expiryDate}" to MaterialTheme.colorScheme.onSurfaceVariant
+                }
                 Text(
-                    text = "Expires: ${medicine.expiryDate}",
-                    style = MaterialTheme.typography.bodySmall
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color
                 )
             }
             IconButton(onClick = onEdit) {

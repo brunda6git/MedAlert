@@ -63,6 +63,7 @@ fun TodayScreen(
             text = today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")),
             style = MaterialTheme.typography.bodyMedium
         )
+        ExpiryBanner(medicines = medicines, today = today)
 
         if (doses.isEmpty()) {
             Box(
