@@ -40,6 +40,9 @@
         <receiver
             android:name=".reminder.ExpiryReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".reminder.DoseActionReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -61,16 +61,35 @@ class ReminderScheduler(private val context: Context) {
         )
 
         val millis = trigger.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val canBeExact = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
-        try {
-            if (canBeExact) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
-            } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
-            }
-        } catch (e: SecurityException) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
+        setAlarm(millis, pendingIntent)
+    }
+
+    /** One-off reminder a few minutes from now, using its own alarm ID so it never touches the daily alarm. */
+    fun scheduleSnooze(
+        medicineId: Int,
+        index: Int,
+        name: String,
+        dosage: String,
+        time: LocalTime,
+        date: LocalDate,
+        minutes: Long
+    ) {
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            putExtra(ReminderReceiver.EXTRA_ID, medicineId)
+            putExtra(ReminderReceiver.EXTRA_INDEX, index)
+            putExtra(ReminderReceiver.EXTRA_NAME, name)
+            putExtra(ReminderReceiver.EXTRA_DOSAGE, dosage)
+            putExtra(ReminderReceiver.EXTRA_TIME, time.toString())
+            putExtra(ReminderReceiver.EXTRA_DATE, date.toString())
+            putExtra(ReminderReceiver.EXTRA_SNOOZE, true)
         }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            snoozeRequestCode(medicineId, index),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        setAlarm(System.currentTimeMillis() + minutes * 60_000L, pendingIntent)
     }
 
     fun scheduleExpiryAlerts(medicine: Medicine) {
@@ -98,32 +117,43 @@ class ReminderScheduler(private val context: Context) {
 
     fun cancel(medicineId: Int) {
         for (index in 0 until MAX_TIMES) {
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                medicineId * 100 + index,
-                Intent(context, ReminderReceiver::class.java),
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            if (pendingIntent != null) {
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
-            }
+            cancelAlarm(medicineId * 100 + index, ReminderReceiver::class.java)
+            cancelAlarm(snoozeRequestCode(medicineId, index), ReminderReceiver::class.java)
         }
         for (slot in EXPIRY_OFFSETS.indices) {
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                expiryRequestCode(medicineId, slot),
-                Intent(context, ExpiryReceiver::class.java),
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            if (pendingIntent != null) {
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
+            cancelAlarm(expiryRequestCode(medicineId, slot), ExpiryReceiver::class.java)
+        }
+    }
+
+    private fun setAlarm(millis: Long, pendingIntent: PendingIntent) {
+        val canBeExact = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
+        try {
+            if (canBeExact) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
             }
+        } catch (e: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)
+        }
+    }
+
+    private fun cancelAlarm(requestCode: Int, receiver: Class<*>) {
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, receiver),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pendingIntent != null) {
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
         }
     }
 
     private fun expiryRequestCode(medicineId: Int, slot: Int) = 1_000_000 + medicineId * 10 + slot
+
+    private fun snoozeRequestCode(medicineId: Int, index: Int) = 2_000_000 + medicineId * 100 + index
 
     companion object {
         const val MAX_TIMES = 20

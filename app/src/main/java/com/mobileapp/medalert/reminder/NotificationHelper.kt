@@ -9,6 +9,8 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.mobileapp.medalert.MainActivity
+import java.time.LocalDate
+import java.time.LocalTime
 import com.mobileapp.medalert.R
 
 object NotificationHelper {
@@ -41,10 +43,50 @@ object NotificationHelper {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+    private fun actionIntent(
+        context: Context,
+        actionName: String,
+        offset: Int,
+        medicineId: Int,
+        index: Int,
+        name: String,
+        dosage: String,
+        time: LocalTime,
+        date: LocalDate
+    ): PendingIntent {
+        val intent = Intent(context, DoseActionReceiver::class.java).apply {
+            setAction(actionName)
+            putExtra(DoseActionReceiver.EXTRA_ID, medicineId)
+            putExtra(DoseActionReceiver.EXTRA_INDEX, index)
+            putExtra(DoseActionReceiver.EXTRA_NAME, name)
+            putExtra(DoseActionReceiver.EXTRA_DOSAGE, dosage)
+            putExtra(DoseActionReceiver.EXTRA_TIME, time.toString())
+            putExtra(DoseActionReceiver.EXTRA_DATE, date.toString())
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            (medicineId * 100 + index) * 10 + offset,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     @SuppressLint("MissingPermission")
-    fun show(context: Context, medicineId: Int, index: Int, name: String, dosage: String) {
+    fun show(
+        context: Context,
+        medicineId: Int,
+        index: Int,
+        name: String,
+        dosage: String,
+        time: LocalTime,
+        date: LocalDate
+    ) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         createChannel(context)
+
+        fun action(actionName: String, offset: Int) = actionIntent(
+            context, actionName, offset, medicineId, index, name, dosage, time, date
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
@@ -54,6 +96,13 @@ object NotificationHelper {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context))
+            .addAction(0, "Taken", action(DoseActionReceiver.ACTION_TAKEN, 1))
+            .addAction(0, "Skipped", action(DoseActionReceiver.ACTION_SKIPPED, 2))
+            .addAction(
+                0,
+                "Snooze ${DoseActionReceiver.SNOOZE_MINUTES} min",
+                action(DoseActionReceiver.ACTION_SNOOZE, 3)
+            )
             .build()
 
         NotificationManagerCompat.from(context)

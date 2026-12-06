@@ -18,8 +18,17 @@ class ReminderReceiver : BroadcastReceiver() {
         val endDate = intent.getStringExtra(EXTRA_END)
             ?.takeIf { it.isNotBlank() }
             ?.let { LocalDate.parse(it) }
+        val isSnooze = intent.getBooleanExtra(EXTRA_SNOOZE, false)
 
-        NotificationHelper.show(context, id, index, name, dosage)
+        // A snoozed reminder belongs to the day it was originally due.
+        val date = intent.getStringExtra(EXTRA_DATE)
+            ?.takeIf { isSnooze }
+            ?.let { LocalDate.parse(it) }
+            ?: LocalDate.now()
+
+        NotificationHelper.show(context, id, index, name, dosage, time, date)
+
+        if (isSnooze) return
 
         ReminderScheduler(context).scheduleOne(
             medicineId = id,
@@ -40,5 +49,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_DOSAGE = "extra_dosage"
         const val EXTRA_TIME = "extra_time"
         const val EXTRA_END = "extra_end"
+        const val EXTRA_DATE = "extra_date"
+        const val EXTRA_SNOOZE = "extra_snooze"
     }
 }
