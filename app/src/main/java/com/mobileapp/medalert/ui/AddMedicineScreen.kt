@@ -12,17 +12,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mobileapp.medalert.model.Medicine
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeParseException
 
 @Composable
 fun AddMedicineScreen(
@@ -33,12 +35,13 @@ fun AddMedicineScreen(
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var dosage by remember { mutableStateOf(existing?.dosage ?: "") }
-    var startDate by remember { mutableStateOf(existing?.startDate?.toString() ?: "") }
-    var endDate by remember { mutableStateOf(existing?.endDate?.toString() ?: "") }
-    var expiryDate by remember { mutableStateOf(existing?.expiryDate?.toString() ?: "") }
-    var times by remember {
-        mutableStateOf(existing?.reminderTimes?.joinToString(", ") ?: "")
+    var startDate by remember { mutableStateOf(existing?.startDate ?: LocalDate.now()) }
+    var endDate by remember { mutableStateOf<LocalDate?>(existing?.endDate) }
+    var expiryDate by remember { mutableStateOf<LocalDate?>(existing?.expiryDate) }
+    val times = remember {
+        mutableStateListOf<LocalTime>().apply { existing?.reminderTimes?.let { addAll(it) } }
     }
+    var showTimeDialog by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -64,34 +67,44 @@ fun AddMedicineScreen(
             label = { Text("Dosage instructions") },
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = startDate,
-            onValueChange = { startDate = it },
-            label = { Text("Start date") },
-            placeholder = { Text("2026-12-01") },
+
+        DatePickerField(
+            label = "Start date",
+            date = startDate,
+            onDateSelected = { startDate = it },
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = endDate,
-            onValueChange = { endDate = it },
-            label = { Text("End date (optional)") },
-            placeholder = { Text("2026-12-07") },
+        DatePickerField(
+            label = "End date (optional)",
+            date = endDate,
+            onDateSelected = { endDate = it },
+            onClear = { endDate = null },
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = expiryDate,
-            onValueChange = { expiryDate = it },
-            label = { Text("Expiry date") },
-            placeholder = { Text("2027-06-30") },
+        DatePickerField(
+            label = "Expiry date",
+            date = expiryDate,
+            onDateSelected = { expiryDate = it },
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = times,
-            onValueChange = { times = it },
-            label = { Text("Reminder times") },
-            placeholder = { Text("08:00, 20:00") },
-            modifier = Modifier.fillMaxWidth()
-        )
+
+        Text("Reminder times", style = MaterialTheme.typography.titleSmall)
+        if (times.isEmpty()) {
+            Text("No times added yet.", style = MaterialTheme.typography.bodySmall)
+        }
+        times.sorted().forEach { time ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(time.toString(), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { times.remove(time) }) { Text("Remove") }
+            }
+        }
+        OutlinedButton(onClick = { showTimeDialog = true }) {
+            Text("Add reminder time")
+        }
 
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error)
@@ -103,36 +116,45 @@ fun AddMedicineScreen(
             }
             Button(
                 onClick = {
-                    try {
-                        if (name.isBlank() || dosage.isBlank() ||
-                            startDate.isBlank() || expiryDate.isBlank() || times.isBlank()
-                        ) {
-                            error = "Please fill in all fields except the end date."
-                        } else {
-                            val start = LocalDate.parse(startDate.trim())
-                            val end = if (endDate.isBlank()) null else LocalDate.parse(endDate.trim())
-                            if (end != null && end.isBefore(start)) {
-                                error = "The end date cannot be before the start date."
-                            } else {
-                                val medicine = Medicine(
-                                    id = existing?.id ?: 0,
-                                    name = name.trim(),
-                                    dosage = dosage.trim(),
-                                    startDate = start,
-                                    endDate = end,
-                                    expiryDate = LocalDate.parse(expiryDate.trim()),
-                                    reminderTimes = times.split(",").map { LocalTime.parse(it.trim()) }
-                                )
-                                onSave(medicine)
-                            }
-                        }
-                    } catch (e: DateTimeParseException) {
-                        error = "Use YYYY-MM-DD for dates and HH:mm for times (like 08:00)."
+                    val start = startDate
+                    val end = endDate
+                    val expiry = expiryDate
+                    when {
+                        name.isBlank() || dosage.isBlank() ->
+                            error = "Please enter the medicine name and dosage instructions."
+                        expiry == null ->
+                            error = "Please choose an expiry date."
+                        times.isEmpty() ->
+                            error = "Add at least one reminder time."
+                        end != null && end.isBefore(start) ->
+                            error = "The end date cannot be before the start date."
+                        else -> onSave(
+                            Medicine(
+                                id = existing?.id ?: 0,
+                                name = name.trim(),
+                                dosage = dosage.trim(),
+                                startDate = start,
+                                endDate = end,
+                                expiryDate = expiry,
+                                reminderTimes = times.sorted()
+                            )
+                        )
                     }
                 }
             ) {
                 Text("Save")
             }
         }
+    }
+
+    if (showTimeDialog) {
+        ReminderTimeDialog(
+            initial = LocalTime.of(8, 0),
+            onConfirm = { time ->
+                if (time !in times) times.add(time)
+                showTimeDialog = false
+            },
+            onDismiss = { showTimeDialog = false }
+        )
     }
 }
